@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PPT Generation Form</title>
+    <script src="https://res.cdn.office.net/teams-js/2.0.0/js/MicrosoftTeams.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f8f9fa;
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+        .form-container {
+            max-width: 500px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .form-title {
+            color: #0078d4;
+            font-weight: bold;
+            font-size: 24px;
+            margin-bottom: 20px;
+            text-align: center;
+            border-bottom: 2px solid #0078d4;
+            padding-bottom: 10px;
+        }
+        .form-group {
+            margin: 20px 0;
+            position: relative;
+        }
+        .form-label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #333;
+            font-size: 14px;
+        }
+        .form-input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e1e5e9;
+            border-radius: 6px;
+            font-size: 14px;
+            box-sizing: border-box;
+            transition: all 0.3s ease;
+            background: #fff;
+        }
+        .form-input:focus {
+            outline: none;
+            border-color: #0078d4;
+            box-shadow: 0 0 0 3px rgba(0, 120, 212, 0.1);
+        }
+        .hint-text {
+            color: #6c757d;
+            font-size: 12px;
+            margin-top: 5px;
+            font-style: italic;
+        }
+        .dropdown {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border: 1px solid #dee2e6;
+            border-top: none;
+            border-radius: 0 0 6px 6px;
+            max-height: 250px;
+            overflow-y: auto;
+            z-index: 1000;
+            display: none;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .dropdown.show {
+            display: block;
+        }
+        .dropdown-item {
+            padding: 12px 16px;
+            cursor: pointer;
+            border-bottom: 1px solid #f1f3f4;
+            transition: background 0.2s;
+            display: flex;
+            align-items: center;
+        }
+        .dropdown-item:hover {
+            background: #f8f9fa;
+        }
+        .dropdown-item:last-child {
+            border-bottom: none;
+        }
+        .package-icon {
+            margin-right: 10px;
+            font-size: 16px;
+        }
+        .selected-package {
+            background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%);
+            border: 1px solid #c3e6cb;
+            padding: 12px 16px;
+            border-radius: 6px;
+            margin: 10px 0;
+            color: #155724;
+            font-weight: 500;
+        }
+        .submit-button {
+            background: linear-gradient(135deg, #0078d4 0%, #106ebe 100%);
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 16px;
+            width: 100%;
+            margin-top: 20px;
+            transition: all 0.3s ease;
+        }
+        .submit-button:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 120, 212, 0.3);
+        }
+        .submit-button:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        .error-message {
+            color: #dc3545;
+            font-size: 12px;
+            margin-top: 5px;
+            display: none;
+            font-weight: 500;
+        }
+        .error-message.show {
+            display: block;
+        }
+        .input-error {
+            border-color: #dc3545 !important;
+            box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.1) !important;
+        }
+        .loading {
+            display: none;
+            text-align: center;
+            color: #6c757d;
+            margin: 20px 0;
+        }
+        .loading.show {
+            display: block;
+        }
+        .status-message {
+            padding: 12px;
+            border-radius: 6px;
+            margin: 15px 0;
+            display: none;
+        }
+        .status-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .status-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .date-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        @media (max-width: 480px) {
+            .date-group {
+                grid-template-columns: 1fr;
+                gap: 10px;
+            }
+            .form-container {
+                padding: 20px;
+                margin: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="form-container">
+        <div class="form-title">📊 PPT Generation</div>
+        
+        <div class="loading" id="loadingPackages">
+            🔄 Loading packages from database...
+        </div>
+        
+        <div class="form-group">
+            <label class="form-label">Search Installed App</label>
+            <div style="position: relative;">
+                <input 
+                    type="text" 
+                    class="form-input" 
+                    id="packageSearch"
+                    placeholder="Type to search packages (e.g., com, hdfc, airtel)..."
+                    autocomplete="off"
+                    disabled
+                >
+                <div class="hint-text">💡 Type any part of package name to search</div>
+                <div class="dropdown" id="packageDropdown"></div>
+            </div>
+            <div id="selectedPackage"></div>
+        </div>
+        
+        <div class="date-group">
+            <div class="form-group">
+                <label class="form-label">Start Date</label>
+                <input 
+                    type="date" 
+                    class="form-input" 
+                    id="startDate"
+                    max="2030-12-31"
+                >
+                <div class="error-message" id="startDateError">❌ Invalid start date</div>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">End Date</label>
+                <input 
+                    type="date" 
+                    class="form-input" 
+                    id="endDate"
+                    max="2030-12-31"
+                >
+                <div class="error-message" id="endDateError">❌ Invalid end date</div>
+            </div>
+        </div>
+        
+        <div class="status-message" id="statusMessage"></div>
+        
+        <button class="submit-button" id="submitButton" onclick="submitForm()" disabled>
+            🚀 Generate PPT
+        </button>
+    </div>
+
+    <script>
+        // 🔥 FIXED: Initialize Teams SDK properly
+        microsoftTeams.app.initialize().then(() => {
+            console.log("✅ Teams SDK initialized successfully");
+            loadPackages();
+        }).catch(error => {
+            console.error("❌ Teams SDK initialization failed:", error);
+        });
+
+        let allPackages = [];
+        let selectedPackage = '';
+        let isFormValid = false;
+
+        const packageInput = document.getElementById('packageSearch');
+        const dropdown = document.getElementById('packageDropdown');
+        const selectedPackageDiv = document.getElementById('selectedPackage');
+        const startDateInput = document.getElementById('startDate');
+        const endDateInput = document.getElementById('endDate');
+        const submitButton = document.getElementById('submitButton');
+        const loadingDiv = document.getElementById('loadingPackages');
+        const statusDiv = document.getElementById('statusMessage');
+
+        // Simulate API call to load packages
+        async function loadPackages() {
+            try {
+                loadingDiv.classList.add('show');
+                
+                // Simulate API delay
+                await new Promise(resolve => setTimeout(resolve, 1500));
+                
+                // In real implementation, this would be an API call to your SQL endpoint
+                allPackages = [
+                    'com.hdfcbank',
+                    'com.airtelapp', 
+                    'com.hdfc.ios',
+                    'com.icicibank',
+                    'com.sbibank',
+                    'com.axisbank',
+                    'com.paytm',
+                    'com.phonepe',
+                    'com.googlepay',
+                    'in.amazon.mshop',
+                    'com.flipkart.android',
+                    'org.telegram.messenger',
+                    'com.whatsapp',
+                    'com.facebook.katana',
+                    'com.instagram.android',
+                    'com.twitter.android',
+                    'com.spotify.music',
+                    'com.netflix.mediaclient',
+                    'com.airtel.smartmoney',
+                    'com.hdfc.securities'
+                ];
+                
+                loadingDiv.classList.remove('show');
+                packageInput.disabled = false;
+                packageInput.placeholder = "Type to search packages...";
+                
+                showStatusMessage('✅ Loaded ' + allPackages.length + ' packages successfully!', 'success');
+                
+            } catch (error) {
+                loadingDiv.classList.remove('show');
+                showStatusMessage('❌ Failed to load packages. Please refresh.', 'error');
+            }
+        }
+
+        // Real-time search as user types
+        packageInput.addEventListener('input', function() {
+            const searchTerm = this.value.toLowerCase().trim();
+            
+            if (searchTerm.length === 0) {
+                hideDropdown();
+                clearSelection();
+                return;
+            }
+
+            // Filter packages
+            const filteredPackages = allPackages.filter(pkg => 
+                pkg.toLowerCase().includes(searchTerm)
+            );
+
+            if (filteredPackages.length > 0) {
+                showDropdown(filteredPackages, searchTerm);
+            } else {
+                showNoResults(searchTerm);
+            }
+        });
+
+        // Hide dropdown when clicking outside
+        document.addEventListener('click', function(e) {
+            if (!e.target.closest('.form-group')) {
+                hideDropdown();
+            }
+        });
+
+        function showDropdown(packages, searchTerm) {
+            dropdown.innerHTML = '';
+            
+            // Limit to 8 results for better UX
+            const displayPackages = packages.slice(0, 8);
+            
+            displayPackages.forEach(pkg => {
+                const item = document.createElement('div');
+                item.className = 'dropdown-item';
+                item.innerHTML = `<span class="package-icon">📦</span>${pkg}`;
+                item.onclick = () => selectPackage(pkg);
+                dropdown.appendChild(item);
+            });
+
+            if (packages.length > 8) {
+                const moreItem = document.createElement('div');
+                moreItem.className = 'dropdown-item';
+                moreItem.style.fontStyle = 'italic';
+                moreItem.style.color = '#6c757d';
+                moreItem.innerHTML = `<span class="package-icon">📋</span>... and ${packages.length - 8} more packages`;
+                dropdown.appendChild(moreItem);
+            }
+
+            dropdown.classList.add('show');
+        }
+
+        function showNoResults(searchTerm) {
+            dropdown.innerHTML = '';
+            const item = document.createElement('div');
+            item.className = 'dropdown-item';
+            item.style.color = '#dc3545';
+            item.innerHTML = `<span class="package-icon">❌</span>No packages found for "${searchTerm}"`;
+            dropdown.appendChild(item);
+            dropdown.classList.add('show');
+        }
+
+        function hideDropdown() {
+            dropdown.classList.remove('show');
+        }
+
+        function selectPackage(pkg) {
+            selectedPackage = pkg;
+            packageInput.value = pkg;
+            hideDropdown();
+            
+            selectedPackageDiv.innerHTML = `
+                <div class="selected-package">
+                    ✅ Selected Package: <strong>${pkg}</strong>
+                </div>
+            `;
+            
+            validateForm();
+        }
+
+        function clearSelection() {
+            selectedPackage = '';
+            selectedPackageDiv.innerHTML = '';
+            validateForm();
+        }
+
+        // Date validation
+        startDateInput.addEventListener('change', validateForm);
+        endDateInput.addEventListener('change', validateForm);
+
+        function validateForm() {
+            const startDate = startDateInput.value;
+            const endDate = endDateInput.value;
+            let isValid = true;
+
+            // Clear previous errors
+            document.getElementById('startDateError').classList.remove('show');
+            document.getElementById('endDateError').classList.remove('show');
+            startDateInput.classList.remove('input-error');
+            endDateInput.classList.remove('input-error');
+
+            // Validate package selection
+            if (!selectedPackage) {
+                isValid = false;
+            }
+
+            // Validate start date
+            if (!startDate) {
+                document.getElementById('startDateError').textContent = '❌ Start date is required';
+                document.getElementById('startDateError').classList.add('show');
+                startDateInput.classList.add('input-error');
+                isValid = false;
+            }
+
+            // Validate end date
+            if (!endDate) {
+                document.getElementById('endDateError').textContent = '❌ End date is required';
+                document.getElementById('endDateError').classList.add('show');
+                endDateInput.classList.add('input-error');
+                isValid = false;
+            }
+
+            // Validate date range
+            if (startDate && endDate && new Date(startDate) > new Date(endDate)) {
+                document.getElementById('endDateError').textContent = '❌ End date must be after start date';
+                document.getElementById('endDateError').classList.add('show');
+                endDateInput.classList.add('input-error');
+                isValid = false;
+            }
+
+            // Update button state
+            submitButton.disabled = !isValid;
+            isFormValid = isValid;
+        }
+
+        function showStatusMessage(message, type) {
+            statusDiv.className = `status-message status-${type}`;
+            statusDiv.textContent = message;
+            statusDiv.style.display = 'block';
+            
+            if (type === 'success') {
+                setTimeout(() => {
+                    statusDiv.style.display = 'none';
+                }, 3000);
+            }
+        }
+
+        // 🔥 FIXED: Proper task module submission
+        async function submitForm() {
+            if (!isFormValid) {
+                showStatusMessage('❌ Please fill all required fields correctly', 'error');
+                return;
+            }
+
+            const formData = {
+                installed_app: selectedPackage,
+                start_date: startDateInput.value,
+                end_date: endDateInput.value,
+                form_type: 'ppt_task_module'  // Important: This tells the bot it came from task module
+            };
+
+            try {
+                submitButton.disabled = true;
+                submitButton.textContent = '⏳ Processing...';
+                
+                showStatusMessage('🔄 Submitting form to bot...', 'success');
+                
+                // 🔥 FIXED: Use proper task module submission
+                await microsoftTeams.dialog.submit(formData);
+                
+            } catch (error) {
+                console.error('Submission error:', error);
+                showStatusMessage('❌ Failed to submit form. Please try again.', 'error');
+                submitButton.disabled = false;
+                submitButton.textContent = '🚀 Generate PPT';
+            }
+        }
+
+        // Set default dates (optional)
+        window.addEventListener('load', function() {
+            const today = new Date();
+            const lastWeek = new Date(today);
+            lastWeek.setDate(today.getDate() - 7);
+            
+            startDateInput.value = lastWeek.toISOString().split('T')[0];
+            endDateInput.value = today.toISOString().split('T')[0];
+        });
+    </script>
+</body>
+</html>
